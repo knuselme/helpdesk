@@ -40,11 +40,11 @@ export default function TicketSummary({ ticket }: TicketSummaryProps) {
       )}
 
       {summarizeMutation.data && (
-        <Card className="border-chart-3/25 bg-chart-3/5">
+        <Card className="border-primary/25 bg-primary/5">
           <CardContent className="pt-6">
             <div className="flex items-start gap-2.5">
-              <div className="h-6 w-6 rounded-md bg-chart-3/15 flex items-center justify-center shrink-0 mt-0.5">
-                <Sparkles className="h-3.5 w-3.5 text-chart-3" />
+              <div className="h-6 w-6 rounded-md bg-primary/15 flex items-center justify-center shrink-0 mt-0.5">
+                <Sparkles className="h-3.5 w-3.5 text-primary" />
               </div>
               <p className="whitespace-pre-wrap text-sm leading-relaxed">
                 {summarizeMutation.data}
