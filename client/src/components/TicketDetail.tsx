@@ -37,6 +37,7 @@ export default function TicketDetail({ ticket }: TicketDetailProps) {
         <CardContent className="pt-6">
           {ticket.bodyHtml ? (
             <div
+              className="[&_h2]:text-lg [&_h2]:font-semibold [&_h2]:tracking-tight"
               dangerouslySetInnerHTML={{
                 __html: DOMPurify.sanitize(ticket.bodyHtml),
               }}

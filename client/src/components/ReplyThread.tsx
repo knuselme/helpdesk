@@ -92,6 +92,7 @@ export default function ReplyThread({ ticket }: ReplyThreadProps) {
             <CardContent>
               {reply.bodyHtml ? (
                 <div
+                  className="[&_h2]:text-lg [&_h2]:font-semibold [&_h2]:tracking-tight"
                   dangerouslySetInnerHTML={{
                     __html: DOMPurify.sanitize(reply.bodyHtml),
                   }}

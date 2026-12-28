@@ -50,7 +50,7 @@ const columns: ColumnDef<Ticket>[] = [
     cell: ({ row }) => (
       <Link
         to={`/tickets/${row.original.id}`}
-        className="link font-medium"
+        className="font-medium text-foreground hover:underline"
       >
         {row.original.subject}
       </Link>

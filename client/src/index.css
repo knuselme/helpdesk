@@ -116,39 +116,8 @@
   --sidebar-ring: oklch(0.60 0.27 287);
 }
 
-@utility link {
-  @apply text-foreground hover:underline;
-}
-
 @layer base {
   * {
     @apply border-border outline-ring/50;
-  }
-  body {
-    @apply bg-background text-foreground antialiased;
-  }
-  h2 {
-    @apply text-lg font-semibold tracking-tight;
-  }
-  input:-webkit-autofill,
-  input:-webkit-autofill:hover,
-  input:-webkit-autofill:focus {
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: var(--foreground);
-  }
-}
-
-@utility animate-in-page {
-  animation: fadeInUp 0.35s cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-
-@keyframes fadeInUp {
-  from {
-    opacity: 0;
-    transform: translateY(8px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
   }
 }

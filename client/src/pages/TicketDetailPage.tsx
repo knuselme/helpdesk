@@ -46,12 +46,12 @@ export default function TicketDetailPage() {
             <TicketSummary ticket={ticket} />
 
             <div className="space-y-3">
-              <h2>Replies</h2>
+              <h2 className="text-lg font-semibold tracking-tight">Replies</h2>
               <ReplyThread ticket={ticket} />
             </div>
 
             <div className="space-y-3 pb-16">
-              <h2>Add a Reply</h2>
+              <h2 className="text-lg font-semibold tracking-tight">Add a Reply</h2>
               <ReplyForm ticket={ticket} />
             </div>
           </div>
