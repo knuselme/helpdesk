@@ -6,7 +6,7 @@ A ticket management system that uses AI to classify, respond to, and route suppo
 
 ## Tech Stack
 
-- **Frontend**: React + TypeScript + Vite (port 5173) + shadcn/ui
+- **Frontend**: React + TypeScript + Vite (port 5173) + Tailwind CSS v4 + shadcn/ui
 - **Backend**: Express + TypeScript + Bun (port 3000)
 - **Database**: PostgreSQL with Prisma ORM
 - **AI**: OpenAI GPT-5 Nano via Vercel AI SDK (`@ai-sdk/openai`)
@@ -56,6 +56,14 @@ The client proxies `/api/*` requests to the server via Vite config (target is co
 - Use the `ErrorAlert` component for error messages (`import ErrorAlert from "@/components/ErrorAlert"`). For static messages: `<ErrorAlert message="Failed to load data" />`. For mutation/query errors with automatic Axios message extraction: `<ErrorAlert error={mutation.error} fallback="Failed to save" />`.
 - Use the `ErrorMessage` component for field validation errors (`import ErrorMessage from "@/components/ErrorMessage"`): `{errors.name && <ErrorMessage message={errors.name.message} />}`
 
+## Styling & Theme
+
+- Style with Tailwind utility classes in the components. Do not add custom CSS classes, `@utility` rules, keyframes, or global element styles to `client/src/index.css`
+- `index.css` holds only the Tailwind/shadcn setup: imports, the `dark` variant, theme tokens, and the default border/outline rule. Tailwind v4 has no `tailwind.config` file
+- Headings have no global styles, so style each one explicitly (e.g. `text-lg font-semibold tracking-tight`)
+- Theme tokens are shadcn's default `neutral` theme, including grayscale `chart-*` colors
+- Light mode is the default. `client/src/lib/theme.tsx` (`ThemeProvider`, `useTheme`) toggles the `dark` class on `<html>` and saves the choice in `localStorage` under `helpdesk-color-mode`. An inline script in `client/index.html` reads the same key before first paint, so keep the two in sync
+
 ## Job Queue (pg-boss)
 
 - **Config**: `server/src/lib/queue.ts` — creates pg-boss instance using `DATABASE_URL`
@@ -93,6 +101,7 @@ The client proxies `/api/*` requests to the server via Vite config (target is co
 
 ### Component Tests
 - **Framework**: Vitest + React Testing Library
+- Configured in the `test` block of `client/vite.config.ts`, which must import `defineConfig` from `vitest/config` (not `vite`) or `bun run build` fails type checking
 - Run with `cd client && bun run test` (single run) or `bun run test:watch` (watch mode)
 - Place test files next to the component: `ComponentName.test.tsx`
 - Use `renderWithQuery` from `@/test/render` to wrap components that use TanStack React Query
