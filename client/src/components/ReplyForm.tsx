@@ -10,7 +10,7 @@ import ErrorAlert from "@/components/ErrorAlert";
 import ErrorMessage from "@/components/ErrorMessage";
 
 interface ReplyFormProps {
-  ticket: Ticket;
+  ticket: Pick<Ticket, "id">;
 }
 
 export default function ReplyForm({ ticket }: ReplyFormProps) {

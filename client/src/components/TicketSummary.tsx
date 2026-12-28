@@ -7,7 +7,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import ErrorAlert from "@/components/ErrorAlert";
 
 interface TicketSummaryProps {
-  ticket: Ticket;
+  ticket: Pick<Ticket, "id">;
 }
 
 export default function TicketSummary({ ticket }: TicketSummaryProps) {
