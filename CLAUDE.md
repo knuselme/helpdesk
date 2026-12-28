@@ -62,7 +62,7 @@ The client proxies `/api/*` requests to the server via Vite config (target is co
 - `index.css` holds only the Tailwind/shadcn setup: imports, the `dark` variant, theme tokens, and the default border/outline rule. Tailwind v4 has no `tailwind.config` file
 - Headings have no global styles, so style each one explicitly (e.g. `text-lg font-semibold tracking-tight`)
 - Theme tokens are shadcn's default `neutral` theme, including grayscale `chart-*` colors
-- Light mode is the default. `client/src/lib/theme.tsx` (`ThemeProvider`, `useTheme`) toggles the `dark` class on `<html>` and saves the choice in `localStorage` under `helpdesk-color-mode`. An inline script in `client/index.html` reads the same key before first paint, so keep the two in sync
+- Light mode is the default. `ThemeProvider` (`client/src/lib/theme.tsx`, read via `useTheme` from `client/src/lib/use-theme.ts`) toggles the `dark` class on `<html>` and saves the choice in `localStorage` under `helpdesk-color-mode`. An inline script in `client/index.html` reads the same key before first paint, so keep the two in sync
 
 ## Job Queue (pg-boss)
 

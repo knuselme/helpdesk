@@ -1,7 +1,7 @@
 import { Link, NavLink, Outlet } from "react-router";
 import { Role } from "core/constants/role.ts";
 import { useSession } from "../lib/auth-client";
-import { useTheme } from "../lib/theme";
+import { useTheme } from "../lib/use-theme";
 import UserMenu from "./UserMenu";
 import {
   LayoutDashboard,
