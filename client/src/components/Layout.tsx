@@ -1,25 +1,19 @@
-import { Link, NavLink, Outlet, useNavigate } from "react-router";
+import { Link, NavLink, Outlet } from "react-router";
 import { Role } from "core/constants/role.ts";
-import { signOut, useSession } from "../lib/auth-client";
+import { useSession } from "../lib/auth-client";
 import { useTheme } from "../lib/theme";
+import UserMenu from "./UserMenu";
 import {
   LayoutDashboard,
   Ticket,
   Users,
-  LogOut,
   Sun,
   Moon,
 } from "lucide-react";
 
 export default function Layout() {
   const { data: session } = useSession();
-  const navigate = useNavigate();
   const { theme, toggleTheme } = useTheme();
-
-  const handleSignOut = async () => {
-    await signOut();
-    navigate("/login", { replace: true });
-  };
 
   const navLinkClass = ({ isActive }: { isActive: boolean }) =>
     `inline-flex items-center gap-2 text-[13px] font-medium px-3 py-1.5 rounded-lg transition-all duration-200 ${
@@ -73,19 +67,10 @@ export default function Layout() {
             )}
           </button>
           <div className="h-5 w-px bg-border mx-2" />
-          <span className="text-[13px] text-muted-foreground mr-1">
-            {session?.user?.name}
-          </span>
-          <button
-            className="inline-flex items-center justify-center gap-1.5 rounded-lg text-[13px] font-medium px-2.5 py-1.5 text-muted-foreground hover:text-foreground hover:bg-accent transition-all duration-200 cursor-pointer"
-            onClick={handleSignOut}
-          >
-            <LogOut className="h-3.5 w-3.5" />
-            Sign out
-          </button>
+          <UserMenu />
         </div>
       </nav>
-      <main className="flex-1 px-8 py-8 max-w-[1200px] w-full mx-auto animate-in-page">
+      <main className="flex-1 px-8 py-8 max-w-[1200px] w-full mx-auto animate-in fade-in slide-in-from-bottom-2 duration-350 ease-[cubic-bezier(0.22,1,0.36,1)]">
         <Outlet />
       </main>
     </div>
