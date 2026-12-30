@@ -109,7 +109,12 @@ The client proxies `/api/*` requests to the server via Vite config (target is co
 
 ### E2E Tests
 - **Framework**: Playwright
-- Use the `e2e-test-writer` agent for writing Playwright E2E tests
+- **Always use the `e2e-test-writer` agent** to write or update Playwright E2E tests; don't write them inline
+  - Use it after adding or changing a user flow that meets the E2E criteria below. Otherwise write component tests instead
+  - In the prompt, name the flows to cover and the files that changed, and tell it to read the existing specs in `e2e/tests/` first so it only fills gaps
+  - It should only change files under `e2e/`. If a test exposes an application bug, it should report the bug, not work around it or weaken the test
+  - It must run the new specs and then the full suite, and report the actual results
+  - Run only one E2E run at a time: all runs share the same ports and test database
 - Run with `bun run test:e2e` from root. It starts its own servers (ports 3001 and 5174) and resets the `helpdesk_test` database first; env comes from `server/.env.test`, with local overrides in the git-ignored `server/.env.test.local`
 - **Only use for things that truly require a real browser + server** — never duplicate what unit tests already cover
 - Valid E2E scenarios: auth redirects, cross-page navigation, data persistence after reload, full-stack integration flows (e.g. webhook creates data → UI displays it)

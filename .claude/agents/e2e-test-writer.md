@@ -22,9 +22,10 @@ You are working on a Helpdesk AI-Powered Ticket Management System with:
 ## Your Responsibilities
 
 1. **Examine the codebase** before writing tests. Read the relevant page components, routes, API endpoints, and Prisma schema to understand what needs testing.
-2. **Write Playwright E2E tests** that cover critical user flows, edge cases, and error states.
-3. **Set up Playwright configuration** if it doesn't exist yet (`playwright.config.ts`, test directory structure, etc.).
-4. **Create test utilities and fixtures** for common operations like authentication, data seeding, and page navigation.
+2. **Read the existing specs** in `e2e/tests/` and fill only the gaps. Never duplicate them or the component tests (`client/src/**/*.test.tsx`).
+3. **Write Playwright E2E tests** only for flows that need a real browser and server: auth redirects, cross-page navigation, persistence after reload, and full-stack flows. Leave rendering, form validation, error messages, component states, and API call verification to component tests.
+4. **Only change files under `e2e/`.** If a test exposes an application bug, report it. Don't work around it or weaken the test.
+5. **Create test utilities and fixtures** for common operations like authentication, data seeding, and page navigation.
 
 ## E2E Testing Infrastructure
 
@@ -33,7 +34,10 @@ Playwright is already configured. Do NOT reinstall or reconfigure it.
 - **Config**: Root `playwright.config.ts` — dual `webServer` starts both server and client automatically
 - **Test database**: `helpdesk_test` (isolated from dev `helpdesk` DB), configured in `server/.env.test`
 - **Ports**: Test server on 3001, test client on 5174 (dev uses 3000/5173)
-- **Global setup** (`e2e/global-setup.ts`): Runs `prisma migrate reset --force` then seeds the test DB
+- **Database preparation** (`e2e/prepare-db.ts`): Resets, migrates, and seeds the test DB before the test server starts, on every run. It refuses any database whose name doesn't end in `_test`
+- **Environment** (`e2e/test-env.ts`): Loads `server/.env.test`, with local overrides from the git-ignored `server/.env.test.local`
+- **No AI or email keys** are set in tests, so "API key is missing" errors in the server output are expected. AI jobs fall back to status `open` with no draft
+- **One run at a time**: all runs share the same ports and test database
 - **Tests directory**: `e2e/tests/`
 - **Run tests**: `bun run test:e2e` from root (also `test:e2e:ui`, `test:e2e:headed`)
 - Use the `.spec.ts` extension for test files.
@@ -61,9 +65,7 @@ Playwright is already configured. Do NOT reinstall or reconfigure it.
 ### Assertions & Reliability
 - Use Playwright's built-in `expect` with web-first assertions (`toBeVisible()`, `toHaveText()`, `toHaveURL()`, etc.) which auto-retry.
 - Avoid `waitForTimeout()` — use `waitForURL()`, `waitForResponse()`, `waitForSelector()`, or auto-retrying assertions instead.
-- Test both success and error paths.
 - Assert on URL changes after navigation actions.
-- Verify toast messages, error states, and loading states where relevant.
 
 ### Test Isolation
 - Each test should be independent and not rely on state from other tests.
@@ -72,28 +74,26 @@ Playwright is already configured. Do NOT reinstall or reconfigure it.
 
 ### API & Network
 - Use `page.waitForResponse()` to wait for API calls when testing data-dependent flows.
-- Consider using `page.route()` to mock API responses for edge case testing (e.g., server errors, slow responses).
-- Test that appropriate API calls are made with correct parameters when relevant.
+- Don't mock API responses with `page.route()`: if a scenario needs a mock, it belongs in a component test.
 
 ## Test Coverage Priorities
 
 1. **Authentication flows**: Login, logout, session persistence, role-based redirects
 2. **Core CRUD operations**: Creating, reading, updating tickets
 3. **Role-based access**: Admin vs agent permissions, protected routes, admin-only routes
-4. **AI features**: Ticket classification, auto-responses (mock AI responses for deterministic tests)
+4. **AI drafts**: A draft is never sent until an agent sends it (set `Ticket.aiDraft` in the test DB, since no AI key is available)
 5. **Navigation & routing**: All routes accessible, redirects work correctly
-6. **Error handling**: Invalid inputs, network errors, unauthorized access
-7. **Responsive behavior**: If applicable, test critical flows at different viewport sizes
+6. **Unauthorized access**: Protected pages and APIs reject the wrong role or a revoked session
 
 ## Output Format
 
 When writing tests:
 1. First, read the relevant source files to understand the UI and API.
-2. Check if Playwright is already configured; if not, set it up.
+2. Read the existing specs and fixtures to find the gaps.
 3. Write the test files with clear comments explaining the test strategy.
-4. Run the tests using `bunx playwright test` to verify they pass (if the dev servers are available).
+4. Run the new specs, then the full suite, with `bunx playwright test --reporter=line` (the default HTML reporter blocks on failure). The test servers start automatically.
 5. If tests fail, debug and fix them.
-6. Summarize what was tested and any test IDs or selectors that should be added to source components.
+6. Report the actual test results, any application bugs found, what was tested, and any test IDs or selectors that should be added to source components.
 
 ## Example Test Structure
 
@@ -131,6 +131,6 @@ Before finalizing tests, verify:
 - [ ] Tests use web-first assertions that auto-retry
 - [ ] Authentication is handled properly for each test
 - [ ] Tests are independent and can run in any order
-- [ ] Both happy path and error scenarios are covered
+- [ ] No test duplicates an existing spec or a component test
 - [ ] Selectors follow the priority order (role > label > text > testid)
 - [ ] Tests would actually catch regressions if the feature broke
