@@ -92,7 +92,12 @@ export default function UsersPage() {
           <AlertDialogFooter>
             <AlertDialogCancel>Cancel</AlertDialogCancel>
             <AlertDialogAction
-              onClick={() => deletingUser && deleteMutation.mutate(deletingUser.id)}
+              disabled={deleteMutation.isPending}
+              onClick={(event) => {
+                // Keep the dialog open until the delete succeeds, so errors show
+                event.preventDefault();
+                if (deletingUser) deleteMutation.mutate(deletingUser.id);
+              }}
               className="bg-destructive text-white hover:bg-destructive/90"
             >
               Confirm

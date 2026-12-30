@@ -381,6 +381,9 @@ test.describe('User Management', () => {
         .getByRole('button', { name: /^confirm$/i })
         .click();
 
+      // The dialog stays open until the DELETE request succeeds
+      await expect(page.getByRole('alertdialog')).toBeHidden();
+
       // Wait for the user to be removed from the table (indicates successful deletion)
       await expect(
         page.getByRole('cell', { name: userEmail, exact: true }),

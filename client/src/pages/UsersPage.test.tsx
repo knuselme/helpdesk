@@ -1,4 +1,4 @@
-import { screen, waitFor } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import axios from "axios";
@@ -269,5 +269,105 @@ describe("UsersPage", () => {
     await waitFor(() => {
       expect(mockedAxios.get).toHaveBeenCalledTimes(2);
     });
+  });
+
+  it("should show each user's own details and role in their row", async () => {
+    mockedAxios.get.mockResolvedValue({ data: { users: mockUsers } });
+    renderWithQuery(<UsersPage />);
+
+    const adminRow = await screen.findByRole("row", { name: /Alice Admin/ });
+    const agentRow = screen.getByRole("row", { name: /Bob Agent/ });
+
+    expect(within(adminRow).getByText("alice@example.com")).toBeInTheDocument();
+    expect(within(adminRow).getByText(Role.admin)).toBeInTheDocument();
+    expect(within(agentRow).getByText("bob@example.com")).toBeInTheDocument();
+    expect(within(agentRow).getByText(Role.agent)).toBeInTheDocument();
+  });
+
+  it("should close the dialog and show the new user after creating one", async () => {
+    mockedAxios.get
+      .mockResolvedValueOnce({ data: { users: [mockUsers[0]] } })
+      .mockResolvedValue({ data: { users: mockUsers } });
+    mockedAxios.post.mockResolvedValue({ data: { user: mockUsers[1] } });
+    const user = userEvent.setup();
+    renderWithQuery(<UsersPage />);
+    await screen.findByText("Alice Admin");
+
+    await user.click(screen.getByRole("button", { name: /new user/i }));
+    await user.type(screen.getByLabelText("Name"), "Bob Agent");
+    await user.type(screen.getByLabelText("Email"), "bob@example.com");
+    await user.type(screen.getByLabelText("Password"), "password123");
+    await user.click(screen.getByRole("button", { name: "Create User" }));
+
+    expect(await screen.findByRole("row", { name: /Bob Agent/ })).toBeInTheDocument();
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
+  it("should close the dialog and show the changes after editing a user", async () => {
+    const renamed = { ...mockUsers[1], name: "Robert Agent" };
+    mockedAxios.get
+      .mockResolvedValueOnce({ data: { users: mockUsers } })
+      .mockResolvedValue({ data: { users: [mockUsers[0], renamed] } });
+    mockedAxios.put.mockResolvedValue({ data: { user: renamed } });
+    const user = userEvent.setup();
+    renderWithQuery(<UsersPage />);
+
+    await user.click(await screen.findByRole("button", { name: "Edit Bob Agent" }));
+    const nameInput = screen.getByLabelText("Name");
+    await user.clear(nameInput);
+    await user.type(nameInput, "Robert Agent");
+    await user.click(screen.getByRole("button", { name: "Save Changes" }));
+
+    expect(await screen.findByRole("row", { name: /Robert Agent/ })).toBeInTheDocument();
+    expect(screen.queryByText("Bob Agent")).not.toBeInTheDocument();
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
+  it("should keep the dialog open when creating a user fails", async () => {
+    mockedAxios.get.mockResolvedValue({ data: { users: [] } });
+    mockedAxios.post.mockRejectedValue(new Error("Network Error"));
+    const user = userEvent.setup();
+    renderWithQuery(<UsersPage />);
+
+    await user.click(screen.getByRole("button", { name: /new user/i }));
+    await user.type(screen.getByLabelText("Name"), "Bob Agent");
+    await user.type(screen.getByLabelText("Email"), "bob@example.com");
+    await user.type(screen.getByLabelText("Password"), "password123");
+    await user.click(screen.getByRole("button", { name: "Create User" }));
+
+    expect(await screen.findByRole("alert")).toBeInTheDocument();
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+    expect(screen.getByLabelText("Name")).toHaveValue("Bob Agent");
+  });
+
+  it("should remove the user from the list after deleting them", async () => {
+    mockedAxios.get
+      .mockResolvedValueOnce({ data: { users: mockUsers } })
+      .mockResolvedValue({ data: { users: [mockUsers[0]] } });
+    mockedAxios.delete.mockResolvedValue({ data: { message: "User deleted" } });
+    const user = userEvent.setup();
+    renderWithQuery(<UsersPage />);
+
+    await user.click(await screen.findByRole("button", { name: "Delete Bob Agent" }));
+    await user.click(screen.getByRole("button", { name: "Confirm" }));
+
+    await waitFor(() => {
+      expect(screen.queryByText("Bob Agent")).not.toBeInTheDocument();
+    });
+    expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+    expect(screen.getByText("Alice Admin")).toBeInTheDocument();
+  });
+
+  it("should show an error and keep the user when deleting fails", async () => {
+    mockedAxios.get.mockResolvedValue({ data: { users: mockUsers } });
+    mockedAxios.delete.mockRejectedValue(new Error("Network Error"));
+    const user = userEvent.setup();
+    renderWithQuery(<UsersPage />);
+
+    await user.click(await screen.findByRole("button", { name: "Delete Bob Agent" }));
+    await user.click(screen.getByRole("button", { name: "Confirm" }));
+
+    expect(await screen.findByText("Failed to delete user")).toBeInTheDocument();
+    expect(screen.getByText("Bob Agent")).toBeInTheDocument();
   });
 });
