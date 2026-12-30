@@ -10,6 +10,7 @@
     "@types/bun": "latest",
     "@types/cors": "^2.8.19",
     "@types/express": "^5.0.6",
+    "@types/html-to-text": "^9.0.4",
     "prisma": "^7.3.0"
   },
   "peerDependencies": {
@@ -31,6 +32,7 @@
     "express": "^5.2.1",
     "express-rate-limit": "^8.2.2",
     "helmet": "^8.1.0",
+    "html-to-text": "^10.0.1",
     "multer": "^2.1.0",
     "pg-boss": "^12.13.0",
     "zod": "^4.3.6"

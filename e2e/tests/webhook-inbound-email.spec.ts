@@ -1,4 +1,5 @@
-import { test, expect } from "@playwright/test";
+import { randomUUID } from "node:crypto";
+import { test, expect, type APIRequestContext } from "@playwright/test";
 import type { InboundEmailInput } from "core/schemas/tickets.ts";
 
 const WEBHOOK_SECRET = process.env.WEBHOOK_SECRET!;
@@ -18,6 +19,19 @@ function toMultipart(payload: InboundEmailInput): Record<string, string> {
   };
   if (payload.bodyHtml) result.html = payload.bodyHtml;
   return result;
+}
+
+/**
+ * Posts raw multipart fields, so that a test can leave fields out entirely
+ */
+function postEmail(
+  request: APIRequestContext,
+  fields: Record<string, string>
+) {
+  return request.post(`${API_BASE_URL}/api/webhooks/inbound-email`, {
+    headers: { "x-webhook-secret": WEBHOOK_SECRET },
+    multipart: fields,
+  });
 }
 
 /**
@@ -218,68 +232,6 @@ test.describe("Webhook: Inbound Email", () => {
       expect(body.ticket.senderName).toBe(payload.from);
     });
 
-    test("should reject request with empty subject", async ({ request }) => {
-      const payload = createValidPayload({ subject: "" });
-
-      const response = await request.post(
-        `${API_BASE_URL}/api/webhooks/inbound-email`,
-        {
-          headers: {
-            "x-webhook-secret": WEBHOOK_SECRET,
-          },
-          multipart: toMultipart(payload),
-          failOnStatusCode: false,
-        }
-      );
-
-      expect(response.status()).toBe(400);
-      const body = await response.json();
-      expect(body).toHaveProperty("error");
-      expect(body.error).toMatch(/subject is required/i);
-    });
-
-    test("should reject request with whitespace-only subject", async ({
-      request,
-    }) => {
-      const payload = createValidPayload({ subject: "   " });
-
-      const response = await request.post(
-        `${API_BASE_URL}/api/webhooks/inbound-email`,
-        {
-          headers: {
-            "x-webhook-secret": WEBHOOK_SECRET,
-          },
-          multipart: toMultipart(payload),
-          failOnStatusCode: false,
-        }
-      );
-
-      expect(response.status()).toBe(400);
-      const body = await response.json();
-      expect(body).toHaveProperty("error");
-      expect(body.error).toMatch(/subject is required/i);
-    });
-
-    test("should reject request with empty body", async ({ request }) => {
-      const payload = createValidPayload({ body: "" });
-
-      const response = await request.post(
-        `${API_BASE_URL}/api/webhooks/inbound-email`,
-        {
-          headers: {
-            "x-webhook-secret": WEBHOOK_SECRET,
-          },
-          multipart: toMultipart(payload),
-          failOnStatusCode: false,
-        }
-      );
-
-      expect(response.status()).toBe(400);
-      const body = await response.json();
-      expect(body).toHaveProperty("error");
-      expect(body.error).toMatch(/body is required/i);
-    });
-
     test("should accept request with missing bodyHtml (optional field)", async ({
       request,
     }) => {
@@ -300,6 +252,102 @@ test.describe("Webhook: Inbound Email", () => {
       const body = await response.json();
       expect(body.ticket).toBeDefined();
       expect(body.ticket.bodyHtml).toBeNull();
+    });
+  });
+
+  test.describe("Missing or Long Content", () => {
+    test("should start a new '(No subject)' ticket for every email without a subject", async ({
+      request,
+    }) => {
+      const from = `nosubject-${randomUUID()}@example.com`;
+      // Missing, empty, whitespace-only and prefixes-only subjects
+      const subjects = [undefined, "", "   ", "Re: Fwd: "];
+      const ticketIds: number[] = [];
+
+      for (const subject of subjects) {
+        const response = await postEmail(request, {
+          from,
+          text: "Email without a subject",
+          ...(subject === undefined ? {} : { subject }),
+        });
+
+        expect(response.status()).toBe(201);
+        const { ticket } = await response.json();
+        expect(ticket.subject).toBe("(No subject)");
+        ticketIds.push(ticket.id);
+      }
+
+      expect(new Set(ticketIds).size).toBe(subjects.length);
+    });
+
+    test("should thread a 'Re: (No subject)' reply to the sender's open ticket", async ({
+      request,
+    }) => {
+      const from = `nosubjectreply-${randomUUID()}@example.com`;
+
+      const first = await postEmail(request, { from, text: "Original" });
+      expect(first.status()).toBe(201);
+      const { ticket } = await first.json();
+
+      const reply = await postEmail(request, {
+        from,
+        subject: "Re: (No subject)",
+        text: "Reply",
+      });
+
+      expect(reply.status()).toBe(200);
+      expect((await reply.json()).ticket.id).toBe(ticket.id);
+    });
+
+    test("should convert HTML to the body when there is no plain text", async ({
+      request,
+    }) => {
+      const html =
+        '<h1>Printer broken</h1><p>It shows <b>error 42</b>. <a href="https://example.com/help">Help page</a></p>';
+
+      const response = await postEmail(request, {
+        from: `htmlonly-${randomUUID()}@example.com`,
+        subject: "HTML only",
+        html,
+      });
+
+      expect(response.status()).toBe(201);
+      const { ticket } = await response.json();
+      expect(ticket.body).toBe("Printer broken\n\nIt shows error 42. Help page");
+      expect(ticket.bodyHtml).toBe(html);
+    });
+
+    test("should use a placeholder body when there is neither text nor HTML", async ({
+      request,
+    }) => {
+      const response = await postEmail(request, {
+        from: `nobody-${randomUUID()}@example.com`,
+        subject: "Nothing to say",
+        text: "   ",
+      });
+
+      expect(response.status()).toBe(201);
+      const { ticket } = await response.json();
+      expect(ticket.body).toBe("(No message text)");
+      expect(ticket.bodyHtml).toBeNull();
+    });
+
+    test("should accept a long email in full", async ({ request }) => {
+      // Longer than the previous limits of 1,000 (text) and 2,000 (HTML)
+      const text = `${"long text ".repeat(500)}end`;
+      const html = `<p>${"long html ".repeat(1000)}end</p>`;
+
+      const response = await postEmail(request, {
+        from: `longemail-${randomUUID()}@example.com`,
+        subject: "Long email",
+        text,
+        html,
+      });
+
+      expect(response.status()).toBe(201);
+      const { ticket } = await response.json();
+      expect(ticket.body).toBe(text);
+      expect(ticket.bodyHtml).toBe(html);
     });
   });
 

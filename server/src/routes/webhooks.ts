@@ -4,6 +4,7 @@ import Parse from "@sendgrid/inbound-mail-parser";
 import { inboundEmailSchema } from "core/schemas/tickets.ts";
 import { requireWebhookSecret } from "../middleware/require-webhook-secret";
 import { validate } from "../lib/validate";
+import { htmlToText } from "../lib/html-to-text";
 import prisma from "../db";
 import { sendClassifyJob } from "../lib/classify-ticket";
 import { sendAutoResolveJob } from "../lib/auto-resolve-ticket";
@@ -35,23 +36,25 @@ router.post("/inbound-email", requireWebhookSecret, upload.any(), async (req, re
   const parsed = parser.keyValues();
   const { email, name } = parseFromField(parsed.from || "");
 
+  const subject = stripSubjectPrefixes(parsed.subject || "");
+  const text = parsed.text?.trim() ? parsed.text : htmlToText(parsed.html || "");
+
   const data = validate(inboundEmailSchema, {
     from: email,
     fromName: name,
-    subject: parsed.subject || "",
-    body: parsed.text || "",
+    subject: subject || "(No subject)",
+    body: text || "(No message text)",
     bodyHtml: parsed.html || undefined,
   }, res);
   if (!data) return;
 
-  const normalizedSubject = stripSubjectPrefixes(data.subject);
-
-  // Check for existing open ticket from same sender with matching subject
-  const existingTicket = await prisma.ticket.findFirst({
+  // Check for existing open ticket from same sender with matching subject.
+  // Without a subject there is nothing to match on, so start a new ticket.
+  const existingTicket = subject && await prisma.ticket.findFirst({
     where: {
       senderEmail: data.from,
       status: { notIn: ["resolved", "closed"] },
-      subject: { equals: normalizedSubject, mode: "insensitive" },
+      subject: { equals: data.subject, mode: "insensitive" },
     },
   });
 
@@ -71,7 +74,7 @@ router.post("/inbound-email", requireWebhookSecret, upload.any(), async (req, re
 
   const ticket = await prisma.ticket.create({
     data: {
-      subject: normalizedSubject,
+      subject: data.subject,
       body: data.body,
       bodyHtml: data.bodyHtml ?? null,
       senderName: data.fromName,
