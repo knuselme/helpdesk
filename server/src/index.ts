@@ -32,6 +32,12 @@ app.use(
 
 const isProduction = process.env.NODE_ENV === "production";
 
+// Production runs behind one reverse proxy (Railway). Without this, every
+// client shares the proxy's IP address and therefore one rate limit.
+if (isProduction) {
+  app.set("trust proxy", 1);
+}
+
 const authLimiter = rateLimit({
   windowMs: 15 * 60 * 1000, // 15 minutes
   limit: 20,
@@ -41,10 +47,13 @@ const authLimiter = rateLimit({
   skip: () => !isProduction,
 });
 
+// Only limit sign-in attempts: session checks run on every page load
+app.use("/api/auth/sign-in", authLimiter);
+
 // Mount Better Auth handler BEFORE express.json()
 // Better Auth parses its own request bodies
 // toNodeHandler returns a promise; must be caught for Express 5
-app.all("/api/auth/{*any}", authLimiter, (req, res, next) => {
+app.all("/api/auth/{*any}", (req, res, next) => {
   toNodeHandler(auth)(req, res).catch(next);
 });
 

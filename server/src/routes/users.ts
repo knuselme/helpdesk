@@ -89,10 +89,16 @@ router.put("/:id", requireAuth, requireAdmin, async (req, res) => {
 
   if (password) {
     const hashedPassword = await hashPassword(password);
-    await prisma.account.updateMany({
-      where: { userId: id, providerId: "credential" },
-      data: { password: hashedPassword, updatedAt: new Date() },
-    });
+    // Sign the user out everywhere, except the session making this request
+    await prisma.$transaction([
+      prisma.account.updateMany({
+        where: { userId: id, providerId: "credential" },
+        data: { password: hashedPassword, updatedAt: new Date() },
+      }),
+      prisma.session.deleteMany({
+        where: { userId: id, id: { not: req.session.id } },
+      }),
+    ]);
   }
 
   const user = await prisma.user.findUnique({

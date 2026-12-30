@@ -10,7 +10,7 @@ import ErrorAlert from "@/components/ErrorAlert";
 import ErrorMessage from "@/components/ErrorMessage";
 
 interface ReplyFormProps {
-  ticket: Pick<Ticket, "id">;
+  ticket: Pick<Ticket, "id" | "aiDraft">;
 }
 
 export default function ReplyForm({ ticket }: ReplyFormProps) {
@@ -27,6 +27,7 @@ export default function ReplyForm({ ticket }: ReplyFormProps) {
     formState: { errors },
   } = useForm<CreateReplyInput>({
     resolver: zodResolver(createReplySchema),
+    defaultValues: { body: ticket.aiDraft ?? "" },
   });
 
   const bodyValue = watch("body");
@@ -41,7 +42,8 @@ export default function ReplyForm({ ticket }: ReplyFormProps) {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["replies", ticketId] });
-      reset();
+      queryClient.invalidateQueries({ queryKey: ["ticket", String(ticketId)] });
+      reset({ body: "" });
     },
   });
 
@@ -64,6 +66,12 @@ export default function ReplyForm({ ticket }: ReplyFormProps) {
       )}
       {polishMutation.error && (
         <ErrorAlert error={polishMutation.error} fallback="Failed to polish reply" />
+      )}
+
+      {ticket.aiDraft && !replyMutation.isSuccess && (
+        <p className="text-sm text-muted-foreground">
+          This reply was drafted by AI and has not been sent. Review it before sending.
+        </p>
       )}
 
       <div className="space-y-1">

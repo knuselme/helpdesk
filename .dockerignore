@@ -1,8 +1,10 @@
-node_modules
-.env*
+**/node_modules
+**/.env*
+# Tracked, public Sentry settings that the client build needs
+!client/.env
 .git
 e2e
-dist
+**/dist
 *.test.ts
 *.test.tsx
 *.spec.ts

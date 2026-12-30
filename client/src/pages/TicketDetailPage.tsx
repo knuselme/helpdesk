@@ -52,7 +52,7 @@ export default function TicketDetailPage() {
 
             <div className="space-y-3 pb-16">
               <h2 className="text-lg font-semibold tracking-tight">Add a Reply</h2>
-              <ReplyForm ticket={ticket} />
+              <ReplyForm key={ticket.id} ticket={ticket} />
             </div>
           </div>
 

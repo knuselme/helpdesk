@@ -12,6 +12,7 @@ const mockTicket: Ticket = {
   category: "technical_question",
   senderName: "Alice Smith",
   senderEmail: "alice@example.com",
+  aiDraft: null,
   assignedTo: null,
   createdAt: "2025-03-01T10:00:00.000Z",
   updatedAt: "2025-03-01T12:00:00.000Z",

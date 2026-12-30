@@ -10,6 +10,7 @@ export interface Ticket {
   category: TicketCategory | null;
   senderName: string;
   senderEmail: string;
+  aiDraft: string | null;
   assignedTo: { id: string; name: string } | null;
   createdAt: string;
   updatedAt: string;

@@ -14,9 +14,9 @@ beforeEach(() => {
   vi.resetAllMocks();
 });
 
-function renderForm() {
+function renderForm(aiDraft: string | null = null) {
   const user = userEvent.setup();
-  renderWithQuery(<ReplyForm ticket={{ id: TICKET_ID }} />);
+  renderWithQuery(<ReplyForm ticket={{ id: TICKET_ID, aiDraft }} />);
   return { user };
 }
 
@@ -134,6 +134,40 @@ describe("ReplyForm", () => {
     renderForm();
 
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+});
+
+describe("ReplyForm - AI draft", () => {
+  it("should prefill the draft without sending it", () => {
+    renderForm("Drafted answer");
+
+    expect(screen.getByPlaceholderText("Type your reply...")).toHaveValue("Drafted answer");
+    expect(screen.getByText(/drafted by AI/)).toBeInTheDocument();
+    expect(mockedAxios.post).not.toHaveBeenCalled();
+  });
+
+  it("should not show the AI notice without a draft", () => {
+    renderForm();
+
+    expect(screen.queryByText(/drafted by AI/)).not.toBeInTheDocument();
+  });
+
+  it("should send the edited draft and clear the form", async () => {
+    mockedAxios.post.mockResolvedValue({ data: { id: 1 } });
+    const { user } = renderForm("Drafted answer");
+
+    const textarea = screen.getByPlaceholderText("Type your reply...");
+    await user.type(textarea, " edited");
+    await user.click(screen.getByRole("button", { name: "Send Reply" }));
+
+    await waitFor(() => {
+      expect(textarea).toHaveValue("");
+    });
+    expect(mockedAxios.post).toHaveBeenCalledWith(
+      `/api/tickets/${TICKET_ID}/replies`,
+      { body: "Drafted answer edited" }
+    );
+    expect(screen.queryByText(/drafted by AI/)).not.toBeInTheDocument();
   });
 });
 

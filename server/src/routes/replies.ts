@@ -58,6 +58,14 @@ router.post("/", requireAuth, async (req, res) => {
     include: { user: { select: { id: true, name: true } } },
   });
 
+  // The AI draft has been sent or replaced by the agent's own reply
+  if (ticket.aiDraft !== null) {
+    await prisma.ticket.update({
+      where: { id: ticketId },
+      data: { aiDraft: null },
+    });
+  }
+
   await sendEmailJob({
     to: ticket.senderEmail,
     subject: `Re: ${ticket.subject}`,

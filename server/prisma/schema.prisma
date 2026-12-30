@@ -97,6 +97,7 @@ model Ticket {
   category     TicketCategory?
   senderName   String
   senderEmail  String
+  aiDraft      String?
   assignedToId String?
   assignedTo   User?           @relation(fields: [assignedToId], references: [id])
   createdAt    DateTime        @default(now())
