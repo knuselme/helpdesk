@@ -9,7 +9,9 @@ import { sendClassifyJob } from "../lib/classify-ticket";
 import { sendAutoResolveJob } from "../lib/auto-resolve-ticket";
 import { AI_AGENT_ID } from "core/constants/ai-agent.ts";
 
-const upload = multer();
+// SendGrid accepts emails up to 30 MB. Multer's 1 MB default would reject ones
+// with long HTML bodies.
+const upload = multer({ limits: { fieldSize: 30 * 1024 * 1024 } });
 
 function stripSubjectPrefixes(subject: string): string {
   return subject.replace(/^(Re:\s*|Fwd:\s*)+/i, "").trim();
