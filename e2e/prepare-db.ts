@@ -24,5 +24,13 @@ const options = {
 
 console.log(`Resetting test database "${dbName}"...`);
 execSync("bunx prisma migrate reset --force", options);
+// The reset leaves pg-boss's own schema alone, so drop it too. Otherwise jobs
+// from earlier runs pile up, delay new ones and act on reused ticket ids.
+// The server recreates it on startup.
+execSync("bunx prisma db execute --stdin", {
+  ...options,
+  stdio: ["pipe", "inherit", "inherit"],
+  input: "DROP SCHEMA IF EXISTS pgboss CASCADE;",
+});
 execSync("bun prisma/seed.ts", options);
 console.log("Test database ready.");
