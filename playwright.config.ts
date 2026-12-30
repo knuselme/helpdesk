@@ -1,8 +1,10 @@
 import { defineConfig, devices } from "@playwright/test";
+import { loadTestEnv } from "./e2e/test-env";
+
+const testEnv = loadTestEnv();
 
 export default defineConfig({
   testDir: "./e2e/tests",
-  globalSetup: "./e2e/global-setup.ts",
   globalTeardown: "./e2e/global-teardown.ts",
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
@@ -21,12 +23,17 @@ export default defineConfig({
   ],
   webServer: [
     {
-      command: "bun run --cwd server --env-file=.env.test src/index.ts",
+      // Always start fresh so every run gets a clean test database
+      command:
+        "bun e2e/prepare-db.ts && bun run --cwd server --env-file=.env.test src/index.ts",
+      env: testEnv,
       url: "http://localhost:3001/api/health",
-      reuseExistingServer: !process.env.CI,
+      reuseExistingServer: false,
+      timeout: 120_000,
     },
     {
-      command: "VITE_API_URL=http://localhost:3001 bun run --cwd client vite --port 5174",
+      command: "bun run --cwd client vite --port 5174 --strictPort",
+      env: { VITE_API_URL: "http://localhost:3001", VITE_SENTRY_DSN: "" },
       url: "http://localhost:5174",
       reuseExistingServer: !process.env.CI,
     },

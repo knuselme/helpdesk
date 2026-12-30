@@ -85,9 +85,13 @@ e2e/      - Playwright E2E tests
 # Component tests
 cd client && bun run test
 
-# E2E tests (requires both servers running)
+# E2E tests (starts its own servers on ports 3001 and 5174, and resets the
+# separate helpdesk_test database on every run)
+bunx playwright install chromium   # first time only
 bun run test:e2e
 ```
+
+If your Postgres login differs from the one in `server/.env.test`, set `DATABASE_URL` in `server/.env.test.local` (git-ignored). The database name must end in `_test`.
 
 ## Deployment (Railway)
 
